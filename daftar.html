@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daftar Video</title>
+  <style>
+    body { font-family: Arial, sans-serif; background:#f9f9f9; margin:0; padding:20px; }
+    h1 { text-align:center; color:#0073e6; }
+    .search-box { max-width:600px; margin:0 auto 20px auto; text-align:center; }
+    .search-box input { width:90%; padding:10px; font-size:1em; border:1px solid #ccc; border-radius:6px; }
+    .grid { display:grid; grid-template-columns:repeat(2,1fr); gap:15px; max-width:800px; margin:20px auto; }
+    .video-item { background:#fff; padding:15px; border-radius:8px; box-shadow:0 2px 6px rgba(0,0,0,0.1); display:flex; align-items:center; }
+    .video-item:hover { background:#eef6ff; }
+    .video-item::before { content:"📁"; margin-right:12px; font-size:1.3em; }
+    .video-item a { text-decoration:none; color:#0073e6; font-weight:bold; flex-grow:1; }
+    footer { text-align:center; margin-top:40px; color:#666; font-size:0.9em; }
+    @media (max-width:600px) { .grid { grid-template-columns:repeat(2,1fr); } }
+  </style>
+</head>
+<body>
+  <h1>📂 Daftar Video</h1>
+  <div class="search-box"><input type="text" id="search" placeholder="Cari video..."></div>
+  <div id="list" class="grid"></div>
+  <footer>&copy; 2025 videyys.me</footer>
+
+  <script src="videos.js?v=5"></script>
+  <script>
+    const list = document.getElementById("list");
+    const searchInput = document.getElementById("search");
+    let videos = [];
+
+    const perPage = 10;
+    let currentPage = 1;
+    let showAll = false;
+
+    function renderList(filter = "") {
+      list.innerHTML = "";
+      const sorted = [...videos].reverse(); // terbaru -> lama
+
+      const filtered = sorted.filter(v => v.title.toLowerCase().includes(filter.toLowerCase()));
+
+      let pageVideos;
+      let totalPages = 1;
+      if (showAll) {
+        pageVideos = filtered;
+      } else {
+        totalPages = Math.ceil(filtered.length / perPage);
+        const start = (currentPage - 1) * perPage;
+        pageVideos = filtered.slice(start, start + perPage);
+      }
+
+      pageVideos.forEach(video => {
+        const div = document.createElement("div");
+        div.className = "video-item";
+        const link = document.createElement("a");
+        link.href = `video.html?v=${video.index}`;
+        link.target = "_blank";
+        link.innerText = video.title;
+        div.appendChild(link);
+        list.appendChild(div);
+      });
+
+      renderPagination(totalPages, filter);
+    }
+
+    function renderPagination(totalPages, filter) {
+      const footer = document.querySelector("footer");
+      footer.innerHTML = `&copy; 2025 videyys.me <br>`;
+      if (!showAll && totalPages > 1) {
+        for (let p = 1; p <= totalPages; p++) {
+          const btn = document.createElement("button");
+          btn.textContent = p;
+          btn.disabled = (p === currentPage);
+          btn.onclick = () => { currentPage = p; renderList(filter); };
+          if (p === currentPage) btn.style.background="#0073e6", btn.style.color="#fff";
+          footer.appendChild(btn);
+        }
+      }
+      const showAllBtn = document.createElement("button");
+      showAllBtn.textContent = showAll ? "Show Pages" : "Show All";
+      showAllBtn.onclick = () => { showAll=!showAll; currentPage=1; renderList(filter); };
+      footer.appendChild(showAllBtn);
+    }
+
+    loadVideos().then(v => { videos = v; renderList(); });
+    searchInput.addEventListener("input", e => { currentPage=1; renderList(e.target.value); });
+  </script>
+</body>
+</html>

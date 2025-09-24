@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>Daftar Link Video</title>
+  <style>
+    body { font-family: Arial, sans-serif; background:#f9f9f9; margin:0; padding:20px; }
+    h1 { text-align:center; color:#0073e6; }
+    .controls { display:flex; justify-content:center; gap:12px; flex-wrap:wrap; margin:20px 0; }
+    select { padding:8px; font-size:1em; }
+    .copy-all-btn { cursor:pointer; font-size:0.95em; padding:6px 14px; border:1px solid #0073e6; border-radius:20px; color:#fff; background:#0073e6; font-weight:bold; }
+    .grid { max-width:800px; margin:0 auto; display:flex; flex-direction:column; gap:15px; }
+    .video-item { background:#fff; padding:12px; border-radius:8px; box-shadow:0 2px 6px rgba(0,0,0,.1); }
+    .video-item a { text-decoration:none; color:#0073e6; font-weight:bold; }
+    .link-row { font-size:.9em; color:#333; margin-top:6px; display:flex; gap:8px; align-items:center; justify-content:space-between; }
+    .link-left { flex:1 1 auto; overflow-wrap:anywhere; }
+    .copy-btn { cursor:pointer; font-size:.95em; padding:4px 8px; border:1px solid #0073e6; border-radius:12px; color:#0073e6; background:#fff; }
+    #notif { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#4caf50; color:#fff; padding:8px 16px; border-radius:5px; display:none; }
+  </style>
+</head>
+<body>
+  <h1>📋 Daftar Link Video</h1>
+  <div class="controls">
+    <label for="limit">Tampilkan:</label>
+    <select id="limit">
+      <option value="5">5</option>
+      <option value="10" selected>10</option>
+      <option value="20">20</option>
+      <option value="all">Semua</option>
+    </select>
+    <button id="copyAll" class="copy-all-btn">📋 Copy Semua</button>
+  </div>
+  <div id="list" class="grid"></div>
+  <div id="notif">✅ Judul + Link tersalin!</div>
+
+  <script src="videos.js?v=5"></script>
+  <script>
+    const list = document.getElementById("list");
+    const limitSelect = document.getElementById("limit");
+    const notif = document.getElementById("notif");
+    const copyAllBtn = document.getElementById("copyAll");
+    let videos = [];
+
+    function showNotif(msg) {
+      notif.textContent = msg || "✅ Judul + Link tersalin!";
+      notif.style.display = "block";
+      setTimeout(() => notif.style.display="none", 1800);
+    }
+    async function copyToClipboard(text) {
+      try { await navigator.clipboard.writeText(text); }
+      catch { const ta=document.createElement("textarea"); ta.value=text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta); }
+    }
+    function absoluteUrl(rel) { try { return new URL(rel, window.location.href).href; } catch { return rel; } }
+
+    function renderList() {
+      list.innerHTML = "";
+      const sorted = [...videos].reverse();
+      const limitVal = limitSelect.value;
+      const max = limitVal === "all" ? sorted.length : Math.min(parseInt(limitVal,10)||10, sorted.length);
+
+      for (let i=0;i<max;i++) {
+        const video = sorted[i];
+        const pageUrl = `video.html?v=${video.index}`;
+        const fullUrl = absoluteUrl(pageUrl);
+
+        const div = document.createElement("div");
+        div.className = "video-item";
+
+        div.innerHTML = `
+          <div><a href="${pageUrl}" target="_blank">${video.title}</a></div>
+          <div class="link-row">
+            <div class="link-left">👉 <a href="${pageUrl}" target="_blank">${fullUrl}</a></div>
+            <button class="copy-btn">📋 Copy</button>
+          </div>`;
+
+        div.querySelector(".copy-btn").onclick = () => {
+          copyToClipboard(`${video.title}\n${fullUrl}`);
+          showNotif();
+        };
+
+        list.appendChild(div);
+      }
+    }
+
+    copyAllBtn.onclick = () => {
+      let allText = "";
+      document.querySelectorAll(".video-item").forEach(item => {
+        const title = item.querySelector("a").innerText;
+        const link = item.querySelector(".link-left a").href;
+        allText += `${title}\n${link}\n\n`;
+      });
+      if (allText.trim()) { copyToClipboard(allText.trim()); showNotif("✅ Semua link tersalin!"); }
+    };
+
+    loadVideos().then(v => { videos=v; renderList(); });
+    limitSelect.addEventListener("change", renderList);
+  </script>
+</body>
+</html>
